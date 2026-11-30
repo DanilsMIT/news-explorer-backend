@@ -32,6 +32,9 @@ mongoose.connect(MONGO_URL);
 //Registro solicitudes
 app.use(requestLogger);
 // Rutas públicas
+app.get("/", (req, res) => {
+  res.status(200).send({ status: "ok", message: "News Explorer API activa" });
+});
 //Get Noticias
 app.get(
   "/search-news",

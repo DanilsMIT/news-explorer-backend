@@ -1,7 +1,6 @@
 const jwt = require("jsonwebtoken");
 const { getJwtSecret } = require("../middlewares/auth");
 const User = require("../models/user");
-const { NODE_ENV, JWT_SECRET } = process.env;
 const {
   BadRequestError,
   UnauthorizedError,
