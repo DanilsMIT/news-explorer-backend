@@ -3,52 +3,74 @@ const express = require("express");
 const mongoose = require("mongoose");
 const cors = require("cors");
 const { celebrate, Joi, errors } = require("celebrate");
+const helmet = require("helmet");
+
 // Middleware Registros de actividad (logs)
 const { requestLogger, errorLogger } = require("./middlewares/logger");
-// Middleware Auth y registro/login de usuario
-const auth = require("./middlewares/auth");
+// Middleware Auth y registro/login de usuario, y limiter
+const { auth } = require("./middlewares/auth");
+const { authLimiter, searchLimiter } = require("./middlewares/limiter");
 const { createUser, loginUser } = require("./controllers/users");
 // Rutas protegidas
 const usersRoutes = require("./routes/users");
 const articlesRoutes = require("./routes/articles");
+//Entorno
+const {
+  PORT = 3000,
+  MONGO_URL = "mongodb://localhost:27017/newsExplorer",
+  FRONT_END = "http://localhost:3001",
+} = process.env;
 
-const { PORT = 3000, MONGO_URL = "mongodb://localhost:27017/newsExplorer" } =
-  process.env;
+//Iniciando
 const app = express();
-app.use(cors());
-//MongoDB
-mongoose.connect(MONGO_URL);
-//Body en formato JSON
+app.set("trust proxy", 1);
+app.use(helmet());
+app.use(cors({ origin: FRONT_END.split(",") }));
 app.use(express.json());
+mongoose.connect(MONGO_URL);
 
 //Registro solicitudes
 app.use(requestLogger);
 // Rutas públicas
 //Get Noticias
-app.get("/search-news", async (req, res, next) => {
-  try {
-    const { q } = req.query;
+app.get(
+  "/search-news",
+  searchLimiter,
+  celebrate({
+    query: Joi.object().keys({
+      q: Joi.string().trim().min(1).max(100).required(),
+    }),
+  }),
+  async (req, res, next) => {
+    try {
+      const { q } = req.query;
+      const apiKey = process.env.NEWS_API_KEY;
 
-    const apiKey = process.env.NEWS_API_KEY;
+      const params = new URLSearchParams({
+        q,
+        apikey: apiKey,
+        lang: "es",
+        max: "10",
+      });
 
-    const targetUrl = `https://gnews.io/api/v4/search?q=${q}&apikey=${apiKey}&lang=es&max=10`;
+      const targetUrl = `https://gnews.io/api/v4/search?${params.toString()}`;
+      const response = await fetch(targetUrl);
 
-    const response = await fetch(targetUrl);
+      if (!response.ok) {
+        throw new Error(`Error de GNews: ${response.status}`);
+      }
 
-    if (!response.ok) {
-      throw new Error(`Error de GNews: ${response.status}`);
+      const data = await response.json();
+      res.send(data);
+    } catch (err) {
+      return next(err);
     }
-
-    const data = await response.json();
-    res.send(data);
-  } catch (err) {
-    console.error("Error en el puente de noticias:", err);
-    res.status(500).send({ message: "Error al buscar noticias" });
-  }
-});
+  },
+);
 //Registrarse
 app.post(
   "/signup",
+  authLimiter,
   celebrate({
     body: Joi.object().keys({
       email: Joi.string().email().required(),
@@ -61,6 +83,7 @@ app.post(
 //Login
 app.post(
   "/signin",
+  authLimiter,
   celebrate({
     body: Joi.object().keys({
       email: Joi.string().email().required(),
@@ -92,7 +115,6 @@ app.use((err, req, res, next) => {
     message:
       statusCode === 500 ? "Ha ocurrido un error en el servidor" : err.message,
   });
-  next();
 });
 
 // Iniciar el servidor

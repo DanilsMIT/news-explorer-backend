@@ -1,6 +1,6 @@
-# News Explorer - Proyecto Full Stack
+# News Explorer - Backend API
 
-Un explorador de noticias interactivo donde los usuarios pueden buscar artículos recientes sobre cualquier tema, crear una cuenta y guardar sus noticias favoritas en su perfil personal.
+API RESTful desarrollada con Node.js y Express para **News Explorer**, una aplicación web donde los usuarios pueden buscar noticias recientes, registrarse, iniciar sesión de forma segura y gestionar sus artículos guardados en su perfil personal.
 
 ## 🚀 Enlaces del Proyecto Desplegado
 
@@ -9,35 +9,48 @@ Un explorador de noticias interactivo donde los usuarios pueden buscar artículo
 
 ## 🛠️ Tecnologías y Herramientas Utilizadas
 
-**Frontend:**
-
-- React
-- Vite
-- CSS (Metodología BEM)
-- Despliegue en Vercel
-
-**Backend:**
-
-- Node.js
-- Express.js
-- MongoDB Atlas (Base de datos en la nube)
-- JSON Web Tokens (JWT) para autenticación
-- Despliegue en Render
-
-**Integraciones de Terceros:**
-
-- NewsAPI (Consultas de noticias a través de servidor proxy)
+- **Entorno y Framework:** Node.js, Express.js
+- **Base de Datos:** MongoDB Atlas y Mongoose
+- **Autenticación y Seguridad:**
+  - JSON Web Tokens (`jsonwebtoken`) para sesiones protegidas
+  - `argon2` (Argon2id) para hashing seguro de contraseñas (con soporte de migración desde `bcryptjs`)
+  - `helmet` y `cors` para cabeceras HTTP seguras y control de orígenes
+  - `express-rate-limit` para protección contra fuerza bruta y abuso de peticiones
+- **Validación y Logs:**
+  - `celebrate` y `joi` para validación estricta de datos de entrada (`body`, `params`, `query`)
+  - `winston` y `express-winston` para registro estructurado de peticiones y errores (con filtrado de cabeceras sensibles)
+- **Integraciones Externas:** NewsAPI (consumida a través de endpoint proxy en el servidor)
+- **Despliegue:** Render
 
 ## ⚙️ Funcionalidades Principales
 
-- **Búsqueda de Noticias:** Integración con API de noticias para buscar artículos de los últimos 7 días.
-- **Autenticación de Usuarios:** Sistema de registro e inicio de sesión seguro con contraseñas encriptadas y tokens JWT.
-- **Gestión de Artículos:** Los usuarios autenticados pueden guardar artículos en su perfil y eliminarlos cuando lo deseen.
-- **Rutas Protegidas:** Acceso restringido a la sección de "Artículos Guardados" únicamente para usuarios con sesión iniciada.
-- **Diseño Responsivo:** Interfaz adaptada para dispositivos móviles, tablets y pantallas de escritorio.
+- **Proxy de Búsqueda de Noticias (`GET /search-news`):** Consulta artículos en español desde NewsAPI validando y sanitizando los parámetros de búsqueda con `URLSearchParams`.
+- **Autenticación de Usuarios (`POST /signup`, `POST /signin`):** Registro e inicio de sesión con contraseñas hasheadas con Argon2id y emisión de tokens JWT.
+- **Gestión de Perfil (`GET /users/me`):** Consulta de datos del usuario autenticado.
+- **Gestión de Artículos Guardados (`GET /articles`, `POST /articles`, `DELETE /articles/:articleId`):** Creación, listado y eliminación de artículos asociados al usuario autenticado, verificando la propiedad del recurso.
+- **Manejo Centralizado de Errores:** Respuestas HTTP estandarizadas (`400`, `401`, `403`, `404`, `409`, `500`) y captura de rutas inexistentes.
+
+## 💻 Instalación y Ejecución Local
+
+1. Clona el repositorio e ingresa a la carpeta del proyecto:
+   ```bash
+   git clone <url-de-tu-repositorio>
+   cd news-explorer-backend
+   ```
+2. Instala las dependencias:
+   ```bash
+   npm install
+   ```
+3. Configura tu archivo `.env` con las credenciales necesarias.
+4. Inicia el servidor:
+   ```bash
+   npm run start
+   # o en modo desarrollo:
+   npm run dev
+   ```
 
 ## 👨‍💻 Autor
 
-**Danilo Isaac Melgarejo Tuston**
+**Danilo Isaac Melgarejo Tustón**
 
-- Estudiante de Desarrollo Web
+- Desarrollador Web Full Stack

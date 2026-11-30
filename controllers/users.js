@@ -1,5 +1,5 @@
-const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
+const { getJwtSecret } = require("../middlewares/auth");
 const User = require("../models/user");
 const { NODE_ENV, JWT_SECRET } = process.env;
 const {
@@ -14,7 +14,7 @@ const {
 const createUser = async (req, res, next) => {
   try {
     const { email, password, name } = req.body;
-    const hash = await bcrypt.hash(password, 10);
+    const hash = await User.hashPassword(password);
     const user = await User.create({
       email,
       password: hash,
@@ -43,11 +43,9 @@ const loginUser = async (req, res, next) => {
   try {
     const { email, password } = req.body;
     const user = await User.findUserByCredentials(email, password);
-    const token = jwt.sign(
-      { _id: user._id },
-      NODE_ENV === "production" ? JWT_SECRET : "vip-token",
-      { expiresIn: "7d" },
-    );
+    const token = jwt.sign({ _id: user._id }, getJwtSecret(), {
+      expiresIn: "7d",
+    });
     res.send({ token });
   } catch {
     return next(new UnauthorizedError());

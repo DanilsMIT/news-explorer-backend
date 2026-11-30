@@ -1,7 +1,13 @@
 const jwt = require("jsonwebtoken");
 const { UnauthorizedError } = require("../errors/responseErrors");
-const { NODE_ENV, JWT_SECRET } = process.env;
 
+const getJwtSecret = () => {
+  const { JWT_SECRET } = process.env;
+  if (!JWT_SECRET) {
+    throw new Error("Falta la variable de entorno JWT_SECRET");
+  }
+  return JWT_SECRET;
+};
 const auth = (req, res, next) => {
   const { authorization } = req.headers;
   if (!authorization || !authorization.startsWith("Bearer ")) {
@@ -11,10 +17,7 @@ const auth = (req, res, next) => {
   const vipToken = authorization.replace("Bearer ", "");
   let payload;
   try {
-    payload = jwt.verify(
-      vipToken,
-      NODE_ENV === "production" ? JWT_SECRET : "vip-token",
-    );
+    payload = jwt.verify(vipToken, getJwtSecret());
   } catch (err) {
     return next(new UnauthorizedError());
   }
@@ -23,6 +26,4 @@ const auth = (req, res, next) => {
   next();
 };
 
-module.exports = auth;
-
-//Intercepta la petición para validar el token JWT; si es correcto da acceso a la ruta privada, si no, bloquea el paso.
+module.exports = { auth, getJwtSecret };

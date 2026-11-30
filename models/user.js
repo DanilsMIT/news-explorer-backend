@@ -1,6 +1,5 @@
 const mongoose = require("mongoose");
 const validator = require("validator");
-const bcrypt = require("bcryptjs");
 
 const userSchema = new mongoose.Schema({
   email: {
@@ -19,24 +18,31 @@ const userSchema = new mongoose.Schema({
   },
 });
 
-//metodo de validación de logeo
-userSchema.statics.findUserByCredentials = function (email, password) {
-  return this.findOne({ email })
-    .select("+password")
-    .then((user) => {
-      //email incorrecto
-      if (!user) {
-        return Promise.reject(new Error("Correo o contraseña inválidos"));
-      }
-      //password incorrecto
-      return bcrypt.compare(password, user.password).then((match) => {
-        if (!match) {
-          return Promise.reject(new Error("Correo o contraseña inválidos"));
-        }
-        // todo correcto
-        return user;
-      });
-    });
+//metodos
+const argon2 = require("argon2");
+const bcrypt = require("bcryptjs");
+
+// Hash con Argon2
+const ARGON_OPTS = { memoryCost: 19456, timeCost: 2, parallelism: 1 };
+userSchema.statics.hashPassword = (password) =>
+  argon2.hash(password, ARGON_OPTS);
+
+//Validación de Login  usuario
+userSchema.statics.findUserByCredentials = async function (email, password) {
+  const user = await this.findOne({ email }).select("+password");
+  if (!user) throw new Error("Correo o contraseña inválidos");
+
+  const isLegacy = user.password.startsWith("$2");
+  const match = isLegacy
+    ? await bcrypt.compare(password, user.password)
+    : await argon2.verify(user.password, password);
+  if (!match) throw new Error("Correo o contraseña inválidos");
+
+  if (isLegacy) {
+    const newHash = await argon2.hash(password, ARGON_OPTS);
+    await this.updateOne({ _id: user._id }, { password: newHash });
+  }
+  return user;
 };
 
 module.exports = mongoose.model("user", userSchema);
